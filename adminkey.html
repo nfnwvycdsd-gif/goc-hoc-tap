@@ -2,27 +2,35 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101116">
 <title>Quản lý key · Góc học tập</title>
 <style>
-  *{box-sizing:border-box}body{margin:0;padding:20px;background:#e3f1e6;color:#355944;font:16px Arial,sans-serif}
-  main{max-width:760px;margin:auto;background:#fffdf9;border:3px solid #355944;border-radius:18px;padding:22px}
-  h1{color:#ed4f83;margin-top:0}p{line-height:1.5}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  input,button{font:inherit;padding:10px 12px;border-radius:10px}input{border:2px solid #9fc3a9;min-width:0}button{border:0;background:#ed4f83;color:white;cursor:pointer}button.secondary{background:#fff;border:2px solid #9fc3a9;color:#355944}button:disabled{opacity:.55}
-  #keyList{padding:0;list-style:none}#keyList li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #bfdcc8;flex-wrap:wrap}.key{font-family:monospace;font-weight:bold;color:#db2777}.status{font-size:13px}#notice{min-height:22px;color:#b4233f}
+  :root{color-scheme:dark;--bg:#101116;--panel:#171920;--panel2:#1d2029;--line:#30333e;--text:#f5f3f7;--muted:#999ba9;--pink:#ed4f83;--green:#21bf7a;--red:#f06a78;--gold:#ffca74}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+  .top{position:sticky;top:0;z-index:2;background:#14151beb;border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}.top-inner,main{width:min(1180px,calc(100% - 32px));margin:auto}.top-inner{display:flex;align-items:center;gap:14px;min-height:66px}.brand{font-size:20px;font-weight:750;color:#ff5a8a;white-space:nowrap}.admin-label{margin-left:auto;color:var(--muted);font-size:13px}
+  main{padding:26px 0 56px}h1{font-size:30px;margin:0 0 5px}h2{font-size:17px;margin:0 0 15px}.intro{color:var(--muted);margin:0 0 22px}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin:16px 0;box-shadow:0 14px 45px #0002}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grow{flex:1;min-width:220px}.field{background:var(--panel2);border:1px solid var(--line);border-radius:11px;color:var(--text);font:inherit;padding:11px 13px;min-height:44px}.field::placeholder{color:#818391}button{border:0;border-radius:11px;background:var(--pink);color:white;padding:11px 15px;min-height:42px;font:inherit;font-weight:650;cursor:pointer}button:hover{filter:brightness(1.08)}button:disabled{opacity:.55;cursor:wait}.secondary{background:var(--panel2);border:1px solid var(--line);color:#e7e5eb}.danger{background:#3a2028;color:#ff9aaa;border:1px solid #65303c}.small{padding:8px 11px;min-height:35px;font-size:13px}.muted{color:var(--muted)}.notice{min-height:21px;margin:12px 0 0;color:var(--gold)}.notice.error{color:#ff9aaa}.summary{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}.pill{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:#c9c8d1;font-size:13px}.pill strong{color:#fff;margin-right:4px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:13px}table{border-collapse:collapse;width:100%;min-width:900px;text-align:left}th,td{padding:13px 12px;border-bottom:1px solid #292c35;vertical-align:middle}th{font-size:11px;letter-spacing:.06em;color:#9698a6;text-transform:uppercase;background:#1a1c23;white-space:nowrap}tr:last-child td{border-bottom:0}.key{font:700 14px ui-monospace,SFMono-Regular,Menlo,monospace;color:#ff719b;white-space:nowrap}.status{display:inline-flex;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:700}.status.active{background:#123d30;color:#70e2af}.status.locked{background:#3b2429;color:#ff9bab}.status.expired{background:#33343a;color:#c5c5cc}.actions{display:flex;gap:6px;flex-wrap:wrap}.devices-row td{padding:0 12px 14px;background:#14161c}.device-panel{padding:13px;background:#111319;border:1px solid var(--line);border-radius:12px}.device-title{font-weight:700;margin:0 0 9px}.device-table{min-width:690px}.device-table th{background:#191b22}.ip{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:#cbd2e3}.empty{text-align:center;padding:28px;color:var(--muted)}#loginBox{max-width:620px;margin:38px auto}.privacy{font-size:12px;color:#9799a5;margin-top:16px}.login-row input{flex:1 1 200px}#signedIn{color:#c7c7d1;margin:0 0 14px}.inline{display:inline}
+  @media(max-width:680px){.top-inner,main{width:min(100% - 20px,1180px)}main{padding-top:20px}.card{padding:14px;border-radius:14px}h1{font-size:24px}.admin-label{display:none}.create-row .field{flex:1 1 100%}.create-row button{flex:1} }
 </style>
+<header class="top"><div class="top-inner"><div class="brand">🔑 Quản lý key</div><div class="admin-label" id="adminLabel">Góc học tập · Firebase</div></div></header>
 <main>
-  <h1>🎀 Quản lý key truy cập</h1>
-  <p>Đăng nhập bằng tài khoản quản trị Firebase để tạo, xem hoặc khóa key. Trang này cũng ghi số trình duyệt/cài đặt đã dùng từng key và lần dùng gần nhất.</p>
-  <section id="loginBox">
-    <div class="row"><input id="email" type="email" autocomplete="username" placeholder="Email quản trị"><input id="password" type="password" autocomplete="current-password" placeholder="Mật khẩu"><button id="login">Đăng nhập</button></div>
+  <section id="loginBox" class="card">
+    <h1>Đăng nhập quản trị</h1><p class="intro">Đăng nhập Firebase để quản lý key, xem thiết bị đã dùng và xóa key.</p>
+    <div class="row login-row"><input class="field" id="email" type="email" autocomplete="username" placeholder="Email quản trị"><input class="field" id="password" type="password" autocomplete="current-password" placeholder="Mật khẩu"><button id="login">Đăng nhập</button></div>
+    <p class="notice" id="notice" aria-live="polite"></p>
   </section>
   <section id="adminBox" hidden>
-    <p id="signedIn"></p>
-    <p class="status">Để ghi nhận thiết bị, bật Firebase Console → Authentication → Sign-in method → Anonymous, rồi cập nhật Firestore Rules.</p>
-    <div class="row"><input id="customKey" placeholder="Để trống sẽ tự tạo key"><input id="note" placeholder="Ghi chú, ví dụ: bạn A"><input id="days" type="number" min="0" value="30" style="width:110px" aria-label="Số ngày hiệu lực"><button id="create">Tạo key</button><button class="secondary" id="logout">Đăng xuất</button></div>
-    <p class="status">Số ngày = 0 nghĩa là không hết hạn.</p>
-    <p id="notice" aria-live="polite"></p>
-    <ul id="keyList"></ul>
+    <h1>🔐 Quản lý key truy cập</h1><p class="intro">Tạo, tìm kiếm, khóa hoặc xóa key. Mỗi trình duyệt được đếm riêng.</p>
+    <section class="card">
+      <h2>Tạo key mới</h2>
+      <div class="row create-row"><input class="field" id="customKey" placeholder="Key tùy chọn, hoặc để trống tự tạo"><input class="field" id="note" placeholder="Ghi chú, ví dụ: bạn A"><input class="field" id="days" type="number" min="0" value="30" style="width:125px" aria-label="Số ngày hiệu lực"><button id="create">＋ Tạo key</button><button class="secondary" id="logout">Đăng xuất</button></div>
+      <p class="muted" style="margin:10px 0 0;font-size:12px">Số ngày = 0 nghĩa là không hết hạn.</p><p class="notice" id="adminNotice" aria-live="polite"></p>
+    </section>
+    <div class="summary" id="summary"></div>
+    <section class="card">
+      <div class="row" style="margin-bottom:15px"><h2 style="margin:0">Danh sách key</h2><input class="field grow" id="search" placeholder="⌕  Tìm key, ghi chú hoặc IP thiết bị"></div>
+      <div class="table-wrap"><table><thead><tr><th>Key</th><th>Ghi chú</th><th>Trạng thái</th><th>Thiết bị</th><th>Dùng gần nhất</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead><tbody id="keyRows"></tbody></table><div class="empty" id="empty" hidden>Không có key phù hợp.</div></div>
+      <p class="privacy">IP công khai được lấy qua ipify khi thiết bị xác thực key và lưu cùng mã thiết bị, thời điểm sử dụng trong Firebase.</p>
+    </section>
   </section>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -32,66 +40,71 @@
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  let auth, db;
+  let auth, db, rows = [];
   const ready = window.FIREBASE_CONFIG && !FIREBASE_CONFIG.apiKey.startsWith("PASTE_") && !FIREBASE_CONFIG.projectId.startsWith("PASTE_");
-  if (ready) {
-    firebase.initializeApp(FIREBASE_CONFIG);
-    auth = firebase.auth(); db = firebase.firestore();
-    auth.onAuthStateChanged(user => {
-      $("loginBox").hidden = !!user; $("adminBox").hidden = !user;
-      if (user) { $("signedIn").textContent = `Đang đăng nhập: ${user.email}`; loadKeys(); }
+  function notice(text,error=false){$("adminNotice").textContent=text;$("adminNotice").classList.toggle("error",error)}
+  if(ready){
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+    auth=firebase.auth();db=firebase.firestore();
+    auth.onAuthStateChanged(user=>{
+      $("loginBox").hidden=!!user;$("adminBox").hidden=!user;
+      if(user){$("adminLabel").textContent="Đang đăng nhập: "+(user.email||"Quản trị");loadKeys();}
     });
-  } else $("notice").textContent = "Cần điền firebase-config.js trước khi dùng trang admin.";
-
-  async function hash(key) {
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key.trim().toUpperCase()));
-    return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2,"0")).join("");
-  }
-  function makeKey() {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", bytes = crypto.getRandomValues(new Uint8Array(12));
-    return `VIP-${[...bytes].map(x => chars[x % chars.length]).join("").slice(0,4)}-${[...crypto.getRandomValues(new Uint8Array(12))].map(x => chars[x % chars.length]).join("").slice(0,4)}-${[...crypto.getRandomValues(new Uint8Array(12))].map(x => chars[x % chars.length]).join("").slice(0,4)}`;
-  }
-  $("login").onclick = async () => {
-    try { await auth.signInWithEmailAndPassword($("email").value.trim(), $("password").value); $("notice").textContent = ""; }
-    catch (e) { $("notice").textContent = "Đăng nhập chưa được: " + e.message; }
+  }else{$("notice").textContent="Cần cấu hình Firebase trước khi dùng trang admin.";$ ("login").disabled=true;}
+  async function hash(key){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key.trim().toUpperCase()));return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+  function makeKey(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let part=()=>[...crypto.getRandomValues(new Uint8Array(4))].map(x=>chars[x%chars.length]).join("");return "VIP-"+part()+"-"+part()+"-"+part();}
+  function dateText(value){try{const d=value?.toDate?value.toDate():value?new Date(value):null;return d&&!Number.isNaN(d.getTime())?d.toLocaleString("vi-VN"):"—";}catch(_){return "—";}}
+  function keyState(data){if(data.expiresAt&&data.expiresAt.toDate()<=new Date())return {text:"Hết hạn",cls:"expired"};return data.active?{text:"Đang mở",cls:"active"}:{text:"Đã khóa",cls:"locked"};}
+  function safeCell(text,className){const el=document.createElement("span");el.textContent=text||"—";if(className)el.className=className;return el;}
+  $("login").onclick=async()=>{try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);$("notice").textContent="";}catch(e){$("notice").textContent="Đăng nhập chưa được: "+e.message;}};
+  $("logout").onclick=()=>auth.signOut();
+  $("create").onclick=async()=>{
+    const button=$("create");button.disabled=true;
+    try{
+      const key=($("customKey").value.trim()||makeKey()).toUpperCase(),days=Math.max(0,Number($("days").value)||0),id=await hash(key),expiresAt=days?firebase.firestore.Timestamp.fromDate(new Date(Date.now()+days*86400000)):null,ref=db.collection("accessKeys").doc(id);
+      await db.runTransaction(async tx=>{const existing=await tx.get(ref);if(existing.exists)throw new Error("Key này đã tồn tại.");tx.set(ref,{key,note:$("note").value.trim(),active:true,expiresAt,createdAt:firebase.firestore.FieldValue.serverTimestamp()});});
+      $("customKey").value="";$("note").value="";notice("Đã tạo key "+key);await loadKeys();
+    }catch(e){notice("Chưa tạo được key: "+e.message,true);}finally{button.disabled=false;}
   };
-  $("logout").onclick = () => auth.signOut();
-  $("create").onclick = async () => {
-    try {
-      const key = ($("customKey").value.trim() || makeKey()).toUpperCase(), days = Math.max(0, Number($("days").value) || 0), id = await hash(key);
-      const expiresAt = days ? firebase.firestore.Timestamp.fromDate(new Date(Date.now() + days * 86400000)) : null;
-      const ref = db.collection("accessKeys").doc(id);
-      await db.runTransaction(async tx => {
-        const existing = await tx.get(ref);
-        if (existing.exists) throw new Error("Key này đã tồn tại.");
-        tx.set(ref, {key, note: $("note").value.trim(), active: true, expiresAt, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
-      });
-      $("customKey").value = ""; $("note").value = ""; $("notice").textContent = `Đã tạo ${key}`; await loadKeys();
-    } catch (e) { $("notice").textContent = "Chưa tạo được key: " + e.message; }
-  };
-  async function loadKeys() {
-    try {
-      const snap = await db.collection("accessKeys").orderBy("createdAt","desc").get(), list = $("keyList"); list.replaceChildren();
-      for (const doc of snap.docs) {
-        const data = doc.data(), expired = data.expiresAt && data.expiresAt.toDate() <= new Date(), li = document.createElement("li"), info = document.createElement("span"), actions = document.createElement("span"), toggle = document.createElement("button"), copy = document.createElement("button"), devicesButton = document.createElement("button");
-        const devicesSnap = await doc.ref.collection("devices").orderBy("lastSeenAt", "desc").get();
-        info.innerHTML = `<span class="key"></span><br><span class="status"></span>`; info.querySelector(".key").textContent = data.key; info.querySelector(".status").textContent = `${data.note || ""} · ${expired ? "Hết hạn" : data.active ? "Đang mở" : "Đã khóa"} · ${data.expiresAt ? data.expiresAt.toDate().toLocaleDateString("vi-VN") : "Vĩnh viễn"} · ${devicesSnap.size} thiết bị`;
-        toggle.className = "secondary"; toggle.textContent = data.active ? "Khóa" : "Mở lại"; toggle.onclick = async () => { await doc.ref.update({active: !data.active}); loadKeys(); };
-        copy.className = "secondary"; copy.textContent = "Copy"; copy.onclick = () => navigator.clipboard.writeText(data.key);
-        devicesButton.className = "secondary"; devicesButton.textContent = "Xem thiết bị"; devicesButton.onclick = () => {
-          const lines = [];
-          devicesSnap.forEach(deviceDoc => {
-            const device = deviceDoc.data();
-            const first = device.firstSeenAt?.toDate?.().toLocaleString("vi-VN") || "—";
-            const last = device.lastSeenAt?.toDate?.().toLocaleString("vi-VN") || "—";
-            lines.push(`Thiết bị ${device.deviceId.slice(0,8)} · lần đầu: ${first} · gần nhất: ${last}`);
-          });
-          alert(lines.length ? lines.join("\n") : "Key này chưa được dùng trên thiết bị nào.");
-        };
-        actions.className = "row"; actions.append(copy,devicesButton,toggle); li.append(info,actions); list.append(li);
-      }
-    } catch (e) { $("notice").textContent = "Không tải được danh sách key. Kiểm tra quyền quản trị trong Firestore Rules. " + e.message; }
+  async function loadKeys(){
+    try{
+      const snap=await db.collection("accessKeys").orderBy("createdAt","desc").get();
+      rows=await Promise.all(snap.docs.map(async doc=>{const data=doc.data();let devices=[];try{const deviceSnap=await doc.ref.collection("devices").orderBy("lastSeenAt","desc").get();devices=deviceSnap.docs.map(d=>({id:d.id,...d.data()}));}catch(e){throw e;}return {id:doc.id,ref:doc.ref,data,devices};}));
+      render();
+    }catch(e){notice("Không tải được danh sách. Kiểm tra tài khoản admin và Firestore Rules. "+e.message,true);}
   }
+  function makeDevicesRow(item){
+    const tr=document.createElement("tr");tr.className="devices-row";const td=document.createElement("td");td.colSpan=7;
+    const panel=document.createElement("div");panel.className="device-panel";panel.appendChild(safeCell("Thiết bị đã dùng key","device-title"));
+    if(!item.devices.length){panel.appendChild(safeCell("Key này chưa được dùng trên thiết bị nào.","muted"));td.appendChild(panel);tr.appendChild(td);return tr;}
+    const table=document.createElement("table");table.className="device-table";table.innerHTML="<thead><tr><th>IP công khai</th><th>Mã thiết bị</th><th>Dùng lần đầu</th><th>Dùng gần nhất</th></tr></thead>";
+    const body=document.createElement("tbody");item.devices.forEach(device=>{const row=document.createElement("tr");row.appendChild(Object.assign(document.createElement("td"),{textContent:device.ip||"Không lấy được IP",className:"ip"}));row.appendChild(safeCell(device.deviceId||device.id,"ip"));row.appendChild(safeCell(dateText(device.firstSeenAt)));row.appendChild(safeCell(dateText(device.lastSeenAt)));body.appendChild(row);});table.appendChild(body);panel.appendChild(table);td.appendChild(panel);tr.appendChild(td);return tr;
+  }
+  function render(){
+    const query=$("search").value.trim().toLowerCase(),body=$("keyRows");body.replaceChildren();
+    const filtered=rows.filter(item=>[item.data.key,item.data.note,...item.devices.map(d=>d.ip)].join(" ").toLowerCase().includes(query));
+    $("empty").hidden=filtered.length>0;
+    const active=rows.filter(x=>keyState(x.data).cls==="active").length,totalDevices=rows.reduce((n,x)=>n+x.devices.length,0);
+    $("summary").innerHTML="";[["Tổng key",rows.length],["Đang mở",active],["Thiết bị ghi nhận",totalDevices]].forEach(([label,value])=>{const pill=document.createElement("span");pill.className="pill";pill.innerHTML="<strong></strong> "+label;pill.querySelector("strong").textContent=value;$("summary").appendChild(pill);});
+    filtered.forEach(item=>{
+      const data=item.data,state=keyState(data),last=item.devices[0],tr=document.createElement("tr");
+      tr.appendChild(Object.assign(document.createElement("td"),{className:"key",textContent:data.key||"(key trống)"}));
+      tr.appendChild(safeCell(data.note||"—"));const stateTd=document.createElement("td");stateTd.appendChild(safeCell(state.text,"status "+state.cls));tr.appendChild(stateTd);
+      tr.appendChild(safeCell(String(item.devices.length)));tr.appendChild(safeCell(last?dateText(last.lastSeenAt):"Chưa dùng"));tr.appendChild(safeCell(dateText(data.createdAt)));
+      const actionsTd=document.createElement("td"),actions=document.createElement("div");actions.className="actions";
+      const copy=document.createElement("button");copy.className="secondary small";copy.textContent="Chép";copy.onclick=async()=>{try{await navigator.clipboard.writeText(data.key||"");notice("Đã chép key.");}catch(_){notice("Không truy cập được clipboard.",true);}};
+      const devices=document.createElement("button");devices.className="secondary small";devices.textContent="Thiết bị";devices.onclick=()=>{const detail=tr.nextElementSibling;detail.hidden=!detail.hidden;};
+      const toggle=document.createElement("button");toggle.className="secondary small";toggle.textContent=data.active?"Khóa":"Mở lại";toggle.onclick=async()=>{toggle.disabled=true;try{await item.ref.update({active:!data.active});await loadKeys();}catch(e){notice("Không cập nhật được key: "+e.message,true);}finally{toggle.disabled=false;}};
+      const remove=document.createElement("button");remove.className="danger small";remove.textContent="Xóa";remove.onclick=async()=>{
+        if(!confirm("Xóa key "+(data.key||"")+" và toàn bộ log thiết bị của key này?"))return;
+        remove.disabled=true;
+        try{const deviceSnap=await item.ref.collection("devices").get();for(let start=0;start<deviceSnap.docs.length;start+=450){const batch=db.batch();deviceSnap.docs.slice(start,start+450).forEach(d=>batch.delete(d.ref));await batch.commit();}await item.ref.delete();notice("Đã xóa key và log thiết bị.");await loadKeys();}
+        catch(e){notice("Chưa xóa được key: "+e.message,true);}finally{remove.disabled=false;}
+      };
+      actions.append(copy,devices,toggle,remove);actionsTd.appendChild(actions);tr.appendChild(actionsTd);body.appendChild(tr);const detail=makeDevicesRow(item);detail.hidden=true;body.appendChild(detail);
+    });
+  }
+  $("search").addEventListener("input",render);
 })();
 </script>
 </html>

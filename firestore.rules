@@ -21,24 +21,31 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
 
       match /devices/{deviceId} {
-        allow get: if isAdmin() || (request.auth != null && request.auth.uid == deviceId);
+        allow get: if isAdmin() || (request.auth != null && activeKey(keyHash));
         allow list: if isAdmin();
         allow create: if isAdmin() || (
-          request.auth != null && request.auth.uid == deviceId && activeKey(keyHash) &&
-          request.resource.data.keys().hasOnly(['deviceId', 'firstSeenAt', 'lastSeenAt']) &&
+          request.auth != null && request.resource.data.authUid == request.auth.uid && activeKey(keyHash) &&
+          request.resource.data.keys().hasOnly(['deviceId', 'authUid', 'ip', 'firstSeenAt', 'lastSeenAt']) &&
           request.resource.data.deviceId == deviceId &&
+          request.resource.data.ip is string && request.resource.data.ip.size() <= 64 &&
           request.resource.data.firstSeenAt == request.time &&
           request.resource.data.lastSeenAt == request.time
         );
         allow update: if isAdmin() || (
-          request.auth != null && request.auth.uid == deviceId && activeKey(keyHash) &&
-          request.resource.data.keys().hasOnly(['deviceId', 'firstSeenAt', 'lastSeenAt']) &&
+          request.auth != null && request.resource.data.authUid == request.auth.uid && activeKey(keyHash) &&
+          request.resource.data.keys().hasOnly(['deviceId', 'authUid', 'ip', 'firstSeenAt', 'lastSeenAt']) &&
           request.resource.data.deviceId == deviceId &&
+          request.resource.data.ip is string && request.resource.data.ip.size() <= 64 &&
           request.resource.data.firstSeenAt == resource.data.firstSeenAt &&
           request.resource.data.lastSeenAt == request.time
         );
         allow delete: if isAdmin();
       }
+    }
+
+    match /userData/{userId} {
+      allow get, create, update: if request.auth != null && request.auth.uid == userId;
+      allow list, delete: if false;
     }
   }
 }

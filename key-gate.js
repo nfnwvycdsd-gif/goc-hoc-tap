@@ -22,10 +22,32 @@
     return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
   }
 
+  async function getPublicIp() {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch("https://api.ipify.org?format=json", {
+        cache: "no-store",
+        signal: controller.signal
+      });
+      if (!response.ok) return "";
+      const data = await response.json();
+      return typeof data.ip === "string" && data.ip.length <= 64 ? data.ip : "";
+    } catch (_) {
+      return "";
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
   async function verifyKey(key) {
     if (!firebaseReady()) throw new Error("Firebase chưa được cấu hình. Chủ web cần hoàn tất kết nối Firebase trước.");
     if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
     const auth = firebase.auth();
+    await new Promise(resolve => {
+      let unsubscribe = null;
+      unsubscribe = auth.onAuthStateChanged(() => { if (unsubscribe) unsubscribe(); resolve(); });
+    });
     if (!auth.currentUser) await auth.signInAnonymously();
     const keyHash = await hashKey(key);
     const keyRef = firebase.firestore().collection("accessKeys").doc(keyHash);
@@ -35,16 +57,29 @@
     const valid = data.active === true && (!data.expiresAt || data.expiresAt.toDate() > new Date());
     if (!valid) return false;
 
-    const deviceId = auth.currentUser.uid;
+    const deviceId = getInstallId();
     const deviceRef = keyRef.collection("devices").doc(deviceId);
     const device = await deviceRef.get();
     const now = firebase.firestore.FieldValue.serverTimestamp();
+    const ip = await getPublicIp();
     await deviceRef.set({
       deviceId,
+      authUid: auth.currentUser.uid,
+      ip,
       firstSeenAt: device.exists ? device.data().firstSeenAt : now,
       lastSeenAt: now
     });
     return true;
+  }
+
+  function getInstallId() {
+    const idKey = "ght_device_id_v1";
+    let id = localStorage.getItem(idKey);
+    if (!id) {
+      id = crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem(idKey, id);
+    }
+    return id;
   }
 
   async function check(key, remember) {

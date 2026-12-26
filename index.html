@@ -167,6 +167,7 @@
 
   .user-box { background:var(--nhat); border:2px solid var(--xanh); border-radius:14px; padding:9px; font-size:13px; }
   .user-box button { width:100%; margin:6px 0 0; }
+  #cloudSyncStatus { display:block; min-height:14px; margin-top:5px; font-size:11px; opacity:.82; }
   .auth-overlay { display:none; position:fixed; inset:0; z-index:1000; background:#152019aa; padding:18px; align-items:center; justify-content:center; }
   .auth-overlay.open { display:flex; }
   .auth-card { width:min(100%, 390px); background:var(--kem); border:3px solid var(--xanh); border-radius:18px; padding:20px; box-shadow:0 8px 0 var(--xanh); }
@@ -620,6 +621,7 @@
     <div class="user-box">
       <div id="userLabel">👤 Khách</div>
       <button id="authButton" onclick="moModalAuth()">Đăng ký / Đăng nhập</button>
+      <small id="cloudSyncStatus" aria-live="polite"></small>
     </div>
 
     <nav class="nav-list">
@@ -912,11 +914,11 @@
       <p class="auth-msg" id="authMsg" aria-live="polite"></p>
       <button id="authSubmit" type="submit">Đăng nhập</button><button type="button" class="phu" onclick="dongModalAuth()">Đóng</button>
     </form>
-    <small>Tài khoản và dữ liệu chỉ lưu trên trình duyệt này.</small>
+      <small>Tài khoản được đồng bộ qua Firebase để bạn dùng trên nhiều thiết bị.</small>
   </section>
 </div>
 
-<div class="key-gate" id="keyGate">
+  <div class="key-gate" id="keyGate">
   <section class="key-gate-card" aria-labelledby="keyGateTitle">
     <h1 id="keyGateTitle">🔐 Nhập key truy cập</h1>
     <p>Nhập key được cấp để mở Góc học tập.</p>
@@ -924,6 +926,7 @@
       <input id="keyGateInput" autocomplete="off" autocapitalize="characters" placeholder="VIP-XXXX-XXXX-XXXX" required>
       <button id="keyGateSubmit" type="submit">Kiểm tra key</button>
     </form>
+    <small>Hệ thống ghi nhận mã thiết bị, IP công khai và thời điểm dùng key để quản lý thiết bị.</small>
     <p id="keyGateMessage" aria-live="polite"></p>
   </section>
 </div>
@@ -965,8 +968,20 @@
     {id:9,ngay:"2026-12-30",buoi:"Sáng",mon:"Địa lý",phut:"45 phút",comat:"9h45",phatde:"10h",lambai:"10h05–10h50"}
   ];
 
+  let cloudUser = null, cloudSyncTimer = null, authFlowBusy = false;
+  function ensureFirebaseCloud() {
+    const config = window.FIREBASE_CONFIG;
+    if (!window.firebase || !config || !config.apiKey || config.apiKey.startsWith("PASTE_") || !config.projectId || config.projectId.startsWith("PASTE_")) throw new Error("Firebase chưa sẵn sàng. Mở lại website sau khi kết nối mạng nha.");
+    if (!firebase.apps.length) firebase.initializeApp(config);
+    return {auth: firebase.auth(), db: firebase.firestore()};
+  }
   function docRaw(k, md) { try { return JSON.parse(localStorage.getItem(k)) ?? md; } catch (e) { return md; } }
-  function luuRaw(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { alert("Trình duyệt không lưu được dữ liệu (có thể bộ nhớ đã đầy)."); } }
+  function luuRaw(k, v) {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+      if (cloudUser && userHienTai && k.startsWith(`ght_u_${userHienTai}_`)) queueCloudSync();
+    } catch (e) { alert("Trình duyệt không lưu được dữ liệu (có thể bộ nhớ đã đầy)."); }
+  }
   let dsTaiKhoan = docRaw("ght_users", {});
   let userHienTai = docRaw("ght_current_user", null);
   if (!userHienTai || !dsTaiKhoan[userHienTai]) userHienTai = null;
@@ -974,6 +989,82 @@
   function doc(k, md) { return docRaw(khoa(k), md); }
   function luu(k, v) { luuRaw(khoa(k), v); }
   function maHoa(s) { let h = 2166136261; for (let i=0;i<s.length;i++) { h ^= s.charCodeAt(i); h = Math.imul(h,16777619); } return (h>>>0).toString(16); }
+  function emailTaiKhoan(u) {
+    const encoded = [...u].map(ch => ch.codePointAt(0).toString(16)).join("-");
+    return `u-${encoded}@accounts.hoc-tap-cua.firebaseapp.com`;
+  }
+  function duLieuTaiKhoan(u) {
+    const prefix = `ght_u_${u}_`, data = {};
+    for (let i=0;i<localStorage.length;i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith(prefix)) continue;
+      try { data[key.slice(prefix.length)] = JSON.parse(localStorage.getItem(key)); }
+      catch (_) { data[key.slice(prefix.length)] = localStorage.getItem(key); }
+    }
+    return data;
+  }
+  function napDuLieuCloud(u, data) {
+    if (!data || typeof data !== "object") return;
+    const prefix = `ght_u_${u}_`;
+    Object.entries(data).forEach(([key,value]) => {
+      if (!/^[a-zA-Z0-9_-]+$/.test(key)) return;
+      localStorage.setItem(prefix + key, JSON.stringify(value));
+    });
+  }
+  function baoTrangThaiCloud(text, error=false) {
+    const el = document.getElementById("cloudSyncStatus");
+    if (el) { el.textContent = text; el.style.color = error ? "#b4233f" : ""; }
+  }
+  function queueCloudSync() {
+    clearTimeout(cloudSyncTimer);
+    baoTrangThaiCloud("Đang đồng bộ...");
+    cloudSyncTimer = setTimeout(() => dongBoTaiKhoanCloud().catch(() => baoTrangThaiCloud("Chưa đồng bộ được; kiểm tra mạng nha", true)), 700);
+  }
+  async function dongBoTaiKhoanCloud() {
+    if (!cloudUser || !userHienTai) return;
+    const {db} = ensureFirebaseCloud();
+    const record = dsTaiKhoan[userHienTai] || {name:userHienTai};
+    await db.collection("userData").doc(cloudUser.uid).set({
+      username:userHienTai, name:record.name || userHienTai, data:duLieuTaiKhoan(userHienTai),
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    baoTrangThaiCloud("☁️ Đã đồng bộ");
+  }
+  async function napHoSoCloud(firebaseUser, u, displayName, migrateLocal=false) {
+    const {db} = ensureFirebaseCloud(), ref = db.collection("userData").doc(firebaseUser.uid), snap = await ref.get();
+    let name = displayName || u;
+    if (snap.exists) {
+      const profile = snap.data(); name = profile.name || name;
+      napDuLieuCloud(u, profile.data);
+    } else {
+      if (migrateLocal) chuyenDuLieuKhach(u);
+      await ref.set({username:u, name, data:duLieuTaiKhoan(u), updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    }
+    dsTaiKhoan[u] = {name, cloud:true};
+    luuRaw("ght_users", dsTaiKhoan);
+    cloudUser = firebaseUser;
+    userHienTai = u;
+    luuRaw("ght_current_user", u);
+    return name;
+  }
+  async function khoiPhucTaiKhoanCloud() {
+    try {
+      const {auth,db} = ensureFirebaseCloud();
+      auth.onAuthStateChanged(async firebaseUser => {
+        if (!firebaseUser || firebaseUser.isAnonymous || authFlowBusy) return;
+        try {
+          const snap = await db.collection("userData").doc(firebaseUser.uid).get();
+          if (!snap.exists) return;
+          const profile = snap.data(), u = profile.username;
+          if (typeof u !== "string" || !u) return;
+          napDuLieuCloud(u, profile.data); dsTaiKhoan[u] = {name:profile.name || u, cloud:true};
+          cloudUser = firebaseUser; userHienTai = u;
+          localStorage.setItem("ght_users", JSON.stringify(dsTaiKhoan)); localStorage.setItem("ght_current_user", JSON.stringify(u));
+          napDuLieuTaiKhoan(); baoTrangThaiCloud("☁️ Đã đồng bộ");
+        } catch (_) { baoTrangThaiCloud("Chưa đồng bộ được dữ liệu", true); }
+      });
+    } catch (_) { /* The regular key gate reports Firebase setup problems. */ }
+  }
   let lichThiLop10 = doc("lichthi_lop10", structuredClone(LICH_THI_LOP10_MAC_DINH));
   let idLichThiDangSua = null;
 
@@ -1494,6 +1585,8 @@
     userLabel.textContent = userHienTai ? "👤 " + dsTaiKhoan[userHienTai].name : "👤 Khách";
     authButton.textContent = userHienTai ? "Đăng xuất" : "Đăng ký / Đăng nhập";
     authButton.onclick = userHienTai ? dangXuat : moModalAuth;
+    const status = document.getElementById("cloudSyncStatus");
+    if (status && !userHienTai) status.textContent = "";
   }
   function moModalAuth(tab) { authMsg.textContent=""; authUser.value=""; authPass.value=""; authName.value=""; chuyenTabAuth(tab || "register"); authModal.classList.add("open"); authUser.focus(); }
   function dongModalAuth() { authModal.classList.remove("open"); }
@@ -1516,19 +1609,51 @@
     ghiChu.value=doc("ghichu",""); tenMucTieu.value=demNguoc.ten||""; ngayMucTieu.value=demNguoc.ngay||"";
     apDungMau(); capNhat(); veBangDiem(); veLich(); veLichThi(); veViec(); capNhatDem(); capNhatUserUi();
   }
-  function xuLyAuth(e) {
-    e.preventDefault(); const u=authUser.value.trim().toLowerCase().replace(/\s+/g,""); const p=authPass.value; const n=authName.value.trim()||u;
+  function thongBaoLoiAuth(error) {
+    const code = error && error.code;
+    const messages = {
+      "auth/email-already-in-use":"Tên đăng nhập này đã có tài khoản. Chuyển sang tab Đăng nhập nha.",
+      "auth/user-not-found":"Chưa có tài khoản cloud này. Nếu tài khoản cũ chỉ nằm trên file máy, hãy đăng nhập lần đầu trên máy đang giữ tài khoản cũ.",
+      "auth/wrong-password":"Tên đăng nhập hoặc mật khẩu chưa đúng.",
+      "auth/invalid-credential":"Tên đăng nhập hoặc mật khẩu chưa đúng.",
+      "auth/weak-password":"Mật khẩu cần ít nhất 6 ký tự.",
+      "auth/operation-not-allowed":"Firebase chưa bật Email/Password trong Authentication → Sign-in method.",
+      "auth/network-request-failed":"Mạng đang lỗi, dữ liệu cục bộ vẫn còn. Thử lại khi có mạng nha."
+    };
+    return messages[code] || error.message || "Chưa đăng nhập được. Thử lại nha.";
+  }
+  async function xuLyAuth(e) {
+    e.preventDefault();
+    const u=authUser.value.trim().toLowerCase().replace(/\s+/g,""), p=authPass.value, n=authName.value.trim()||u;
     if(u.length<2) { authMsg.textContent="Tên đăng nhập cần ít nhất 2 ký tự."; return; }
     if(p.length<6) { authMsg.textContent="Mật khẩu cần ít nhất 6 ký tự."; return; }
-    if(cheDoAuth==="register") {
-      if(dsTaiKhoan[u]) { authMsg.textContent="Tên đăng nhập đã được dùng."; return; }
-      const lanDau=Object.keys(dsTaiKhoan).length===0;
-      dsTaiKhoan[u]={name:n,passHash:maHoa(p)}; luuRaw("ght_users",dsTaiKhoan);
-      if(lanDau) chuyenDuLieuKhach(u);
-    } else if(!dsTaiKhoan[u] || dsTaiKhoan[u].passHash!==maHoa(p)) { authMsg.textContent="Tên đăng nhập hoặc mật khẩu chưa đúng."; return; }
-    userHienTai=u; luuRaw("ght_current_user",u); dongModalAuth(); napDuLieuTaiKhoan();
+    authSubmit.disabled = true; authMsg.textContent = "Đang kết nối tài khoản cloud..."; authFlowBusy = true;
+    try {
+      const {auth} = ensureFirebaseCloud(), email = emailTaiKhoan(u), local = dsTaiKhoan[u];
+      let credential, migratedLocal = false;
+      if (cheDoAuth === "register") {
+        if (local) throw Object.assign(new Error("Tên đăng nhập đã được dùng trên trình duyệt này. Chuyển sang tab Đăng nhập nha."), {code:"local/exists"});
+        credential = await auth.createUserWithEmailAndPassword(email,p);
+      } else {
+        try { credential = await auth.signInWithEmailAndPassword(email,p); }
+        catch (error) {
+          if (error.code === "auth/user-not-found" && local && local.passHash === maHoa(p)) {
+            credential = await auth.createUserWithEmailAndPassword(email,p); migratedLocal = true;
+          } else throw error;
+        }
+      }
+      const lanDau = cheDoAuth === "register" && Object.keys(dsTaiKhoan).length === 0;
+      if (lanDau && !localStorage.getItem(`ght_u_${u}_diem`)) chuyenDuLieuKhach(u);
+      await napHoSoCloud(credential.user,u,cheDoAuth === "register" ? n : (local?.name || u),migratedLocal || lanDau);
+      dongModalAuth(); napDuLieuTaiKhoan(); baoTrangThaiCloud("☁️ Đã đồng bộ");
+    } catch (error) {
+      authMsg.textContent = error.code === "local/exists" ? error.message : thongBaoLoiAuth(error);
+    } finally { authFlowBusy = false; authSubmit.disabled = false; }
   }
-  function dangXuat() { userHienTai=null; luuRaw("ght_current_user",null); napDuLieuTaiKhoan(); }
+  function dangXuat() {
+    try { ensureFirebaseCloud().auth.signOut(); } catch (_) {}
+    cloudUser=null; userHienTai=null; luuRaw("ght_current_user",null); napDuLieuTaiKhoan();
+  }
   authForm.addEventListener("submit",xuLyAuth);
 
   // Khởi tạo
@@ -1540,6 +1665,7 @@
   ngayMucTieu.value = demNguoc.ngay || "";
   apDungMau(); capNhat(); veBangDiem(); veCau(); veLich(); veLichThi(); veViec(); capNhatDem(); moTabTkb(doc('tabTkbCuoi', 'tkb'));
   capNhatUserUi();
+  window.khoiPhucTaiKhoanCloud = khoiPhucTaiKhoanCloud;
   const trangCuoi = doc("trangCuoi", "home");
   if (document.getElementById("page-" + trangCuoi)) moTrang(trangCuoi);
 
@@ -1551,5 +1677,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="./firebase-config.js"></script>
+<script>if (window.khoiPhucTaiKhoanCloud) window.khoiPhucTaiKhoanCloud();</script>
 <script src="./key-gate.js"></script>
 </html>
