@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == "sbMCHswmxfbvRh9tR1FL8pjWvW83";
+    }
+
+    match /accessKeys/{keyHash} {
+      // Visitors can only check a known key document. They cannot list the key collection.
+      allow get: if isAdmin() || (
+        resource.data.active == true &&
+        (!('expiresAt' in resource.data) || resource.data.expiresAt == null || resource.data.expiresAt > request.time)
+      );
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}

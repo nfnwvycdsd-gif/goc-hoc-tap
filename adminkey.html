@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quản lý key · Góc học tập</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;padding:20px;background:#e3f1e6;color:#355944;font:16px Arial,sans-serif}
+  main{max-width:760px;margin:auto;background:#fffdf9;border:3px solid #355944;border-radius:18px;padding:22px}
+  h1{color:#ed4f83;margin-top:0}p{line-height:1.5}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input,button{font:inherit;padding:10px 12px;border-radius:10px}input{border:2px solid #9fc3a9;min-width:0}button{border:0;background:#ed4f83;color:white;cursor:pointer}button.secondary{background:#fff;border:2px solid #9fc3a9;color:#355944}button:disabled{opacity:.55}
+  #keyList{padding:0;list-style:none}#keyList li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #bfdcc8;flex-wrap:wrap}.key{font-family:monospace;font-weight:bold;color:#db2777}.status{font-size:13px}#notice{min-height:22px;color:#b4233f}
+</style>
+<main>
+  <h1>🎀 Quản lý key truy cập</h1>
+  <p>Đăng nhập bằng tài khoản quản trị Firebase để tạo, xem hoặc khóa key. Key được kiểm tra trực tuyến trên thiết bị của người dùng.</p>
+  <section id="loginBox">
+    <div class="row"><input id="email" type="email" autocomplete="username" placeholder="Email quản trị"><input id="password" type="password" autocomplete="current-password" placeholder="Mật khẩu"><button id="login">Đăng nhập</button></div>
+  </section>
+  <section id="adminBox" hidden>
+    <p id="signedIn"></p>
+    <div class="row"><input id="customKey" placeholder="Để trống sẽ tự tạo key"><input id="note" placeholder="Ghi chú, ví dụ: bạn A"><input id="days" type="number" min="0" value="30" style="width:110px" aria-label="Số ngày hiệu lực"><button id="create">Tạo key</button><button class="secondary" id="logout">Đăng xuất</button></div>
+    <p class="status">Số ngày = 0 nghĩa là không hết hạn.</p>
+    <p id="notice" aria-live="polite"></p>
+    <ul id="keyList"></ul>
+  </section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="./firebase-config.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let auth, db;
+  const ready = window.FIREBASE_CONFIG && !FIREBASE_CONFIG.apiKey.startsWith("PASTE_") && !FIREBASE_CONFIG.projectId.startsWith("PASTE_");
+  if (ready) {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    auth = firebase.auth(); db = firebase.firestore();
+    auth.onAuthStateChanged(user => {
+      $("loginBox").hidden = !!user; $("adminBox").hidden = !user;
+      if (user) { $("signedIn").textContent = `Đang đăng nhập: ${user.email}`; loadKeys(); }
+    });
+  } else $("notice").textContent = "Cần điền firebase-config.js trước khi dùng trang admin.";
+
+  async function hash(key) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key.trim().toUpperCase()));
+    return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2,"0")).join("");
+  }
+  function makeKey() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", bytes = crypto.getRandomValues(new Uint8Array(12));
+    return `VIP-${[...bytes].map(x => chars[x % chars.length]).join("").slice(0,4)}-${[...crypto.getRandomValues(new Uint8Array(12))].map(x => chars[x % chars.length]).join("").slice(0,4)}-${[...crypto.getRandomValues(new Uint8Array(12))].map(x => chars[x % chars.length]).join("").slice(0,4)}`;
+  }
+  $("login").onclick = async () => {
+    try { await auth.signInWithEmailAndPassword($("email").value.trim(), $("password").value); $("notice").textContent = ""; }
+    catch (e) { $("notice").textContent = "Đăng nhập chưa được: " + e.message; }
+  };
+  $("logout").onclick = () => auth.signOut();
+  $("create").onclick = async () => {
+    try {
+      const key = ($("customKey").value.trim() || makeKey()).toUpperCase(), days = Math.max(0, Number($("days").value) || 0), id = await hash(key);
+      const expiresAt = days ? firebase.firestore.Timestamp.fromDate(new Date(Date.now() + days * 86400000)) : null;
+      const ref = db.collection("accessKeys").doc(id);
+      await db.runTransaction(async tx => {
+        const existing = await tx.get(ref);
+        if (existing.exists) throw new Error("Key này đã tồn tại.");
+        tx.set(ref, {key, note: $("note").value.trim(), active: true, expiresAt, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+      });
+      $("customKey").value = ""; $("note").value = ""; $("notice").textContent = `Đã tạo ${key}`; await loadKeys();
+    } catch (e) { $("notice").textContent = "Chưa tạo được key: " + e.message; }
+  };
+  async function loadKeys() {
+    try {
+      const snap = await db.collection("accessKeys").orderBy("createdAt","desc").get(), list = $("keyList"); list.replaceChildren();
+      snap.forEach(doc => {
+        const data = doc.data(), expired = data.expiresAt && data.expiresAt.toDate() <= new Date(), li = document.createElement("li"), info = document.createElement("span"), actions = document.createElement("span"), toggle = document.createElement("button"), copy = document.createElement("button");
+        info.innerHTML = `<span class="key"></span><br><span class="status"></span>`; info.querySelector(".key").textContent = data.key; info.querySelector(".status").textContent = `${data.note || ""} · ${expired ? "Hết hạn" : data.active ? "Đang mở" : "Đã khóa"} · ${data.expiresAt ? data.expiresAt.toDate().toLocaleDateString("vi-VN") : "Vĩnh viễn"}`;
+        toggle.className = "secondary"; toggle.textContent = data.active ? "Khóa" : "Mở lại"; toggle.onclick = async () => { await doc.ref.update({active: !data.active}); loadKeys(); };
+        copy.className = "secondary"; copy.textContent = "Copy"; copy.onclick = () => navigator.clipboard.writeText(data.key);
+        actions.className = "row"; actions.append(copy,toggle); li.append(info,actions); list.append(li);
+      });
+    } catch (e) { $("notice").textContent = "Không tải được danh sách key. Kiểm tra quyền quản trị trong Firestore Rules. " + e.message; }
+  }
+})();
+</script>
+</html>

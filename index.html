@@ -75,6 +75,31 @@
     50% { transform:translateY(-8px) rotate(2deg); }
   }
   @media (prefers-reduced-motion: reduce) { .home-sticker { animation:none; } }
+  .zalo-float {
+    position:fixed;
+    z-index:900;
+    right:16px;
+    bottom:max(16px, env(safe-area-inset-bottom));
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:6px 13px 6px 6px;
+    max-width:235px;
+    border:2px solid var(--xanh);
+    border-radius:999px;
+    background:var(--kem);
+    color:var(--xanh);
+    text-decoration:none;
+    box-shadow:0 5px 0 #35594433, 0 8px 20px #23352a22;
+    transition:transform .16s ease, box-shadow .16s ease;
+  }
+  .zalo-float:hover { transform:translateY(-3px); box-shadow:0 7px 0 #35594433,0 12px 24px #23352a2e; }
+  .zalo-float img { width:62px; height:62px; object-fit:contain; animation:stickerFloat 2.4s ease-in-out infinite; }
+  .zalo-float-copy { display:flex; flex-direction:column; gap:2px; min-width:0; line-height:1.15; }
+  .zalo-float-copy strong { color:var(--hong); font-size:14px; }
+  .zalo-float-copy small { font-size:11px; white-space:nowrap; }
+  .zalo-float-arrow { display:grid; place-items:center; width:27px; height:27px; border-radius:50%; background:#0068ff; color:#fff; font-weight:bold; }
+
   .app {
     position:relative;
     z-index:1;
@@ -150,6 +175,13 @@
   .auth-tabs { display:flex; gap:8px; margin-bottom:8px; }
   .auth-tabs button { flex:1; margin:0; }
   .auth-msg { min-height:20px; color:#b4233f; font-size:13px; }
+  .key-gate { display:flex; position:fixed; inset:0; z-index:2000; padding:18px; align-items:center; justify-content:center; background:#152019d9; }
+  .key-gate-card { width:min(100%,420px); padding:22px; border:3px solid var(--xanh); border-radius:18px; background:var(--kem); box-shadow:0 8px 0 var(--xanh); text-align:center; }
+  .key-gate-card h1 { margin:0 0 8px; color:var(--hong); font-size:23px; }
+  .key-gate-card p { line-height:1.45; }
+  .key-gate-card input { width:100%; margin:6px 0 10px; }
+  .key-gate-card button { width:100%; margin:0; }
+  #keyGateMessage { min-height:20px; font-size:13px; }
 
   .ctrl-box {
     border-top:2px dashed var(--vien-nhat);
@@ -863,6 +895,12 @@
   </div>
 </div>
 
+<a class="zalo-float" href="https://zalo.me/0333076581" target="_blank" rel="noopener noreferrer" aria-label="Hỗ trợ qua Zalo, số 0333076581">
+  <img src="https://media1.giphy.com/media/Lk0Rt6fSrIYfA8vTcn/source.gif" alt="My Melody hỗ trợ">
+  <span class="zalo-float-copy"><strong>Cần hỗ trợ?</strong><small>Zalo: 033 307 6581</small></span>
+  <span class="zalo-float-arrow" aria-hidden="true">↗</span>
+</a>
+
 <div class="auth-overlay" id="authModal" onclick="if(event.target===this)dongModalAuth()">
   <section class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <h2 id="authTitle">Tạo tài khoản</h2>
@@ -875,6 +913,18 @@
       <button id="authSubmit" type="submit">Đăng nhập</button><button type="button" class="phu" onclick="dongModalAuth()">Đóng</button>
     </form>
     <small>Tài khoản và dữ liệu chỉ lưu trên trình duyệt này.</small>
+  </section>
+</div>
+
+<div class="key-gate" id="keyGate">
+  <section class="key-gate-card" aria-labelledby="keyGateTitle">
+    <h1 id="keyGateTitle">🔐 Nhập key truy cập</h1>
+    <p>Nhập key được cấp để mở Góc học tập.</p>
+    <form id="keyGateForm">
+      <input id="keyGateInput" autocomplete="off" autocapitalize="characters" placeholder="VIP-XXXX-XXXX-XXXX" required>
+      <button id="keyGateSubmit" type="submit">Kiểm tra key</button>
+    </form>
+    <p id="keyGateMessage" aria-live="polite"></p>
   </section>
 </div>
 
@@ -1497,5 +1547,8 @@
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 </script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="./firebase-config.js"></script>
+<script src="./key-gate.js"></script>
 </html>
-<style>.zalo-float{position:fixed;z-index:9999;right:16px;bottom:max(16px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;padding:6px 13px 6px 6px;max-width:235px;border:2px solid #355944;border-radius:999px;background:#fffdf9;color:#355944;text-decoration:none;box-shadow:0 5px 0 #35594433,0 8px 20px #23352a22}.zalo-float img{width:62px;height:62px;object-fit:contain;animation:melodyFloat 2.4s ease-in-out infinite}@keyframes melodyFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}.zalo-float-copy{display:flex;flex-direction:column;gap:2px;line-height:1.15}.zalo-float-copy strong{color:#ed4f83;font-size:14px}.zalo-float-copy small{font-size:11px;white-space:nowrap}.zalo-float-arrow{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#06f;color:white;font-weight:bold}@media(max-width:480px){.zalo-float{right:10px;bottom:max(10px,env(safe-area-inset-bottom));gap:5px}.zalo-float img{width:54px;height:54px}}</style><a class="zalo-float" href="https://zalo.me/0333076581" target="_blank" rel="noopener noreferrer" aria-label="Hỗ trợ qua Zalo, số 0333076581"><img src="https://media1.giphy.com/media/Lk0Rt6fSrIYfA8vTcn/source.gif" alt="My Melody hỗ trợ"><span class="zalo-float-copy"><strong>Cần hỗ trợ?</strong><small>Zalo: 033 307 6581</small></span><span class="zalo-float-arrow" aria-hidden="true">↗</span></a>
