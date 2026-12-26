@@ -46,9 +46,12 @@
   if(ready){
     if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
     auth=firebase.auth();db=firebase.firestore();
+    const ADMIN_UID="sbMCHswmxfbvRh9tR1FL8pjWvW83";
     auth.onAuthStateChanged(user=>{
-      $("loginBox").hidden=!!user;$("adminBox").hidden=!user;
-      if(user){$("adminLabel").textContent="Đang đăng nhập: "+(user.email||"Quản trị");loadKeys();}
+      const isAdmin=!!user&&!user.isAnonymous&&user.uid===ADMIN_UID;
+      $("loginBox").hidden=isAdmin;$("adminBox").hidden=!isAdmin;
+      if(isAdmin){$("adminLabel").textContent="Đang đăng nhập: "+(user.email||"Quản trị");loadKeys();}
+      else if(user&&!user.isAnonymous){$("notice").textContent="Tài khoản Firebase này không có quyền quản trị.";}
     });
   }else{$("notice").textContent="Cần cấu hình Firebase trước khi dùng trang admin.";$ ("login").disabled=true;}
   async function hash(key){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key.trim().toUpperCase()));return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");}

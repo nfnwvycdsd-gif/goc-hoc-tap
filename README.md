@@ -12,4 +12,4 @@ Thư mục này đã có `index.html`, manifest, biểu tượng ứng dụng v�
 
 Trong Safari, bấm **Chia sẻ → Thêm vào Màn hình chính**. Nếu hiện lựa chọn **Mở dưới dạng ứng dụng web**, bật lựa chọn đó rồi bấm **Thêm**.
 
-Dữ liệu học tập vẫn lưu riêng trong trình duyệt trên từng thiết bị; bản này chưa đồng bộ dữ liệu giữa mọi người.
+Tài khoản tạo trên website hosted đồng bộ dữ liệu học tập qua Firebase để đăng nhập ở thiết bị khác. Dữ liệu trong file HTML mở bằng `file://` vẫn tách riêng; đăng nhập web hosted trên máy đang giữ dữ liệu cũ để chuyển dữ liệu lên cloud lần đầu.
