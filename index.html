@@ -280,6 +280,33 @@
     color:var(--xanh);
     border:2px solid var(--vien-nhat);
   }
+  .baitap-tabs { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:2px 0 16px; }
+  .baitap-tabs button { margin:0; }
+  .baitap-tabs button.active { background:var(--xanh); }
+  .baitap-panel { display:none; }
+  .baitap-panel.active { display:block; }
+  .baitap-form { max-width:720px; margin:12px auto 20px; padding:16px; border:1.5px solid var(--vien-nhat); border-radius:16px; background:var(--o); text-align:left; }
+  .baitap-form h3 { margin:0 0 10px; color:var(--xanh); }
+  .baitap-form input, .baitap-form textarea, .baitap-form select { box-sizing:border-box; width:100%; margin:4px 0 9px; }
+  .baitap-form textarea { min-height:76px; }
+  .baitap-choice-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 10px; }
+  .baitap-practice { max-width:720px; margin:12px auto 20px; padding:16px; border:1.5px solid var(--vien-nhat); border-radius:16px; background:var(--nhat); }
+  .baitap-question { color:var(--xanh); margin:12px 0; }
+  .baitap-list { max-width:720px; margin:12px auto; text-align:left; }
+  .baitap-list li { align-items:flex-start; }
+  .baitap-list li span { flex:1; }
+  .baitap-list .item-actions { display:flex; gap:3px; }
+  .baitap-list .item-actions button { margin:0; padding:5px 9px; }
+  .flash-card { max-width:560px; min-height:230px; margin:16px auto; perspective:1000px; cursor:pointer; }
+  .flash-card-inner { position:relative; min-height:230px; transition:transform .45s; transform-style:preserve-3d; }
+  .flash-card.is-flipped .flash-card-inner { transform:rotateY(180deg); }
+  .flash-face { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:22px; border:2px solid var(--xanh); border-radius:18px; background:var(--o); color:var(--xanh); backface-visibility:hidden; box-shadow:0 5px 0 var(--vien-nhat); }
+  .flash-face small { color:var(--hong); font-weight:700; }
+  .flash-face strong { font-size:clamp(20px,4vw,30px); white-space:pre-wrap; overflow-wrap:anywhere; }
+  .flash-back { transform:rotateY(180deg); background:var(--nhat); }
+  .flash-nav { display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap; }
+  .flash-nav button { margin:0; }
+  @media (max-width:560px) { .baitap-choice-grid { grid-template-columns:1fr; } .baitap-list .item-actions { flex-direction:column; } }
   input, select, textarea {
     font:inherit;
     padding:8px 10px;
@@ -711,7 +738,7 @@
           <div class="shortcut" onclick="moTrang('baitap')">
             <span class="icon">🌸</span>
             <span class="label">Bài tập</span>
-            <span class="sub">Làm câu hỏi +10 điểm</span>
+            <span class="sub">Tạo quiz & ôn flashcard</span>
           </div>
           <div class="shortcut" onclick="moTrang('tkb')">
             <span class="icon">🏫</span>
@@ -790,14 +817,69 @@
 
     <!-- TRANG BÀI TẬP -->
     <section class="hop page" id="page-baitap">
-      <h2>🌸 Bài tập</h2>
+      <h2>🌸 Quiz & Flashcard</h2>
       <div class="trong">
-        <div id="tiendo"></div>
-        <div class="thanh"><div id="thanh1"></div></div>
-        <h3 id="cauhoi"></h3>
-        <div id="dapan"></div>
-        <p id="ketqua"></p>
-        <button onclick="cauTiep()">Câu tiếp theo</button>
+        <div class="baitap-tabs" role="tablist" aria-label="Chọn cách ôn tập">
+          <button type="button" class="active" data-baitap-tab="quiz" onclick="moMucBaiTap('quiz')">📝 Quiz trắc nghiệm</button>
+          <button type="button" data-baitap-tab="flash" onclick="moMucBaiTap('flash')">🗂️ Flashcard</button>
+        </div>
+
+        <section class="baitap-panel active" id="panel-baitap-quiz">
+          <div class="baitap-form">
+            <h3 id="quizFormTitle">Tạo câu hỏi trắc nghiệm</h3>
+            <input id="quizChuDe" placeholder="Môn / chủ đề (không bắt buộc)">
+            <textarea id="quizCauHoi" placeholder="Nội dung câu hỏi"></textarea>
+            <div class="baitap-choice-grid">
+              <input id="quizLuaChon0" placeholder="Đáp án A">
+              <input id="quizLuaChon1" placeholder="Đáp án B">
+              <input id="quizLuaChon2" placeholder="Đáp án C">
+              <input id="quizLuaChon3" placeholder="Đáp án D">
+            </div>
+            <label>Đáp án đúng
+              <select id="quizDapAnDung"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select>
+            </label>
+            <button id="quizLuuNut" type="button" onclick="luuCauHoiQuiz()">+ Thêm câu hỏi</button>
+            <button id="quizHuySua" type="button" class="phu" onclick="huySuaCauHoi()" hidden>Hủy sửa</button>
+          </div>
+          <div class="baitap-practice" id="quizSession">
+            <div id="quizTienDo">Sẵn sàng ôn tập</div>
+            <div class="thanh"><div id="quizThanh"></div></div>
+            <h3 class="baitap-question" id="quizCauHienTai">Tạo câu hỏi của bạn hoặc bắt đầu quiz mẫu nhé.</h3>
+            <div id="quizDapAn"></div>
+            <p id="quizKetQua" aria-live="polite"></p>
+            <button id="quizTiepNut" type="button" onclick="quizCauTiep()" hidden>Câu tiếp theo</button>
+          </div>
+          <button id="quizBatDau" type="button" onclick="batDauQuiz()">▶ Bắt đầu quiz</button>
+          <h3>Ngân hàng câu hỏi <span class="diem-muted" id="quizSoCau"></span></h3>
+          <ul class="baitap-list" id="quizDanhSach"></ul>
+        </section>
+
+        <section class="baitap-panel" id="panel-baitap-flash">
+          <div class="baitap-form">
+            <h3 id="flashFormTitle">Tạo flashcard</h3>
+            <input id="flashChuDe" placeholder="Môn / chủ đề (không bắt buộc)">
+            <textarea id="flashMatTruoc" placeholder="Mặt trước: thuật ngữ, câu hỏi..."></textarea>
+            <textarea id="flashMatSau" placeholder="Mặt sau: định nghĩa, lời giải..."></textarea>
+            <button id="flashLuuNut" type="button" onclick="luuFlashcard()">+ Thêm flashcard</button>
+            <button id="flashHuySua" type="button" class="phu" onclick="huySuaFlashcard()" hidden>Hủy sửa</button>
+          </div>
+          <div class="baitap-practice">
+            <div id="flashTienDo">Chưa có flashcard</div>
+            <div class="flash-card" id="flashCard" onclick="latFlashcard()" role="button" tabindex="0" aria-label="Lật flashcard">
+              <div class="flash-card-inner">
+                <div class="flash-face"><small>MẶT TRƯỚC</small><strong id="flashTruocText">Tạo thẻ đầu tiên nhé</strong></div>
+                <div class="flash-face flash-back"><small>MẶT SAU</small><strong id="flashSauText">Câu trả lời sẽ hiện ở đây</strong></div>
+              </div>
+            </div>
+            <div class="flash-nav">
+              <button type="button" class="phu" onclick="flashcardTruoc()">← Trước</button>
+              <button type="button" onclick="latFlashcard()">Lật thẻ</button>
+              <button type="button" class="phu" onclick="flashcardTiep()">Tiếp →</button>
+            </div>
+          </div>
+          <h3>Thẻ của mình <span class="diem-muted" id="flashSoThe"></span></h3>
+          <ul class="baitap-list" id="flashDanhSach"></ul>
+        </section>
       </div>
     </section>
 
@@ -959,6 +1041,9 @@
     ["Việt Nam đọc Tuyên ngôn Độc lập năm nào?", "1954", "1945", "1975", 1],
     ["Nghiệm của 2x + 6 = 0?", "x = 3", "x = 6", "x = −3", 2]
   ];
+  const BAI_TAP_MAC_DINH = CAU.map((c, idx) => ({
+    id:`mau-${idx+1}`, chuDe:"Quiz mẫu", cauHoi:c[0], luaChon:c.slice(1,4), dapAn:Number(c[4])
+  }));
 
   const BANG_DIEM_MAC_DINH = [
     { ten: "Toán", loai: "so", tx1: "10", tx2: "10", tx3: "", tx4: "", gk: "8.5" },
@@ -1117,6 +1202,10 @@
   let bangDiemDangXem = doc("bangdiem_ky_hien_tai", "hk1");
   if (!["hk1", "hk2", "nam"].includes(bangDiemDangXem)) bangDiemDangXem = "hk1";
   let thongTinDiem = doc("bangdiem_thongtin", {renLuyen:""});
+  let dsQuiz = (doc("quiz_cauhoi_v1", BAI_TAP_MAC_DINH) || []).map((q,idx)=>({id:q.id||`quiz-${idx}`,chuDe:q.chuDe||"",cauHoi:q.cauHoi||"",luaChon:Array.isArray(q.luaChon)?[...q.luaChon,"","","",""].slice(0,4):[],dapAn:Number(q.dapAn)||0}));
+  let dsFlashcard = (doc("flashcards_v1", []) || []).map((item,idx)=>({id:item.id||`flash-${idx}`,chuDe:item.chuDe||"",matTruoc:item.matTruoc||"",matSau:item.matSau||""}));
+  let quizIndex = 0, quizDung = 0, quizDaTraLoi = false, quizDangLam = false, quizDaKetThuc = false;
+  let idCauHoiDangSua = null, idFlashcardDangSua = null, flashIndex = 0, flashLaLat = false;
   let dangCheDoXoa = false;
 
   // Chuyển trang
@@ -1330,38 +1419,114 @@
   }
   function doiMau() { dangToi = !dangToi; luu("toi", dangToi); apDungMau(); }
 
-  // Bài tập
-  function veCau() {
-    const c = CAU[i];
-    tiendo.textContent = "Câu " + (i + 1) + "/" + CAU.length;
-    thanh1.style.width = (i + 1) / CAU.length * 100 + "%";
-    cauhoi.textContent = c[0];
-    ketqua.textContent = "";
-    dapan.innerHTML = "";
-    let xong = false;
-    c.slice(1, 4).forEach(function (t, so) {
-      const b = document.createElement("button");
-      b.className = "dapan";
-      b.textContent = t;
-      b.onclick = function () {
-        if (xong) return;
-        if (so === c[4]) {
-          xong = true;
-          b.style.background = "#bfe8c6";
-          b.style.color = "#35573f";
-          ketqua.textContent = "Đúng rồi! +10 điểm 🎉";
-          diemSo += 10;
-          capNhat();
-        } else {
-          b.style.background = "#ffd0d0";
-          b.style.color = "#35573f";
-          ketqua.textContent = "Chưa đúng, thử lại nha.";
-        }
-      };
-      dapan.appendChild(b);
+  // Quiz trắc nghiệm và flashcard
+  function taoIdBaiTap() { return `${Date.now()}-${Math.random().toString(36).slice(2,8)}`; }
+  function moMucBaiTap(muc) {
+    const quiz = muc === "quiz";
+    document.querySelectorAll("[data-baitap-tab]").forEach(b=>b.classList.toggle("active",b.dataset.baitapTab===muc));
+    document.getElementById("panel-baitap-quiz").classList.toggle("active",quiz);
+    document.getElementById("panel-baitap-flash").classList.toggle("active",!quiz);
+  }
+  function xoaTrangFormQuiz() {
+    idCauHoiDangSua=null; quizChuDe.value=""; quizCauHoi.value="";
+    [quizLuaChon0,quizLuaChon1,quizLuaChon2,quizLuaChon3].forEach(el=>el.value="");
+    quizDapAnDung.value="0"; quizFormTitle.textContent="Tạo câu hỏi trắc nghiệm"; quizLuuNut.textContent="+ Thêm câu hỏi"; quizHuySua.hidden=true;
+  }
+  function luuCauHoiQuiz() {
+    const cauHoi=quizCauHoi.value.trim(), luaChon=[quizLuaChon0.value.trim(),quizLuaChon1.value.trim(),quizLuaChon2.value.trim(),quizLuaChon3.value.trim()];
+    if(!cauHoi || luaChon.some(v=>!v)) return alert("Nhập câu hỏi và đủ 4 đáp án nha.");
+    const item={id:idCauHoiDangSua||taoIdBaiTap(),chuDe:quizChuDe.value.trim(),cauHoi,luaChon,dapAn:Number(quizDapAnDung.value)};
+    const idx=dsQuiz.findIndex(q=>q.id===idCauHoiDangSua);
+    if(idx>=0) dsQuiz[idx]=item; else dsQuiz.push(item);
+    luu("quiz_cauhoi_v1",dsQuiz); xoaTrangFormQuiz(); veQuizDanhSach();
+  }
+  function suaCauHoiQuiz(id) {
+    const q=dsQuiz.find(item=>item.id===id); if(!q)return; idCauHoiDangSua=id;
+    quizChuDe.value=q.chuDe||""; quizCauHoi.value=q.cauHoi||"";
+    [quizLuaChon0,quizLuaChon1,quizLuaChon2,quizLuaChon3].forEach((el,idx)=>el.value=q.luaChon[idx]||"");
+    quizDapAnDung.value=String(q.dapAn||0); quizFormTitle.textContent="Sửa câu hỏi"; quizLuuNut.textContent="Lưu câu hỏi"; quizHuySua.hidden=false;
+    quizCauHoi.scrollIntoView({behavior:"smooth",block:"center"}); quizCauHoi.focus();
+  }
+  function huySuaCauHoi() { xoaTrangFormQuiz(); }
+  function xoaCauHoiQuiz(id) {
+    const q=dsQuiz.find(item=>item.id===id); if(!q||!confirm("Xóa câu hỏi này?"))return;
+    dsQuiz=dsQuiz.filter(item=>item.id!==id); luu("quiz_cauhoi_v1",dsQuiz); veQuizDanhSach();
+    if(quizDangLam){quizDangLam=false;quizDaKetThuc=false;quizIndex=0;veQuizKhung();}
+  }
+  function veQuizDanhSach() {
+    const list=document.getElementById("quizDanhSach"); list.innerHTML="";
+    document.getElementById("quizSoCau").textContent=`(${dsQuiz.length} câu)`;
+    if(!dsQuiz.length){const li=document.createElement("li");li.textContent="Chưa có câu hỏi. Tạo câu đầu tiên ở khung phía trên nhé.";list.appendChild(li);}
+    dsQuiz.forEach((q,idx)=>{
+      const li=document.createElement("li"), text=document.createElement("span"), actions=document.createElement("div");
+      text.textContent=`${idx+1}. ${q.chuDe?`[${q.chuDe}] `:""}${q.cauHoi}`; actions.className="item-actions";
+      const edit=document.createElement("button");edit.type="button";edit.className="phu";edit.textContent="Sửa";edit.onclick=()=>suaCauHoiQuiz(q.id);
+      const del=document.createElement("button");del.type="button";del.className="phu";del.textContent="Xóa";del.onclick=()=>xoaCauHoiQuiz(q.id);
+      actions.append(edit,del);li.append(text,actions);list.appendChild(li);
     });
   }
-  function cauTiep() { i = (i + 1) % CAU.length; veCau(); }
+  function batDauQuiz() {
+    if(!dsQuiz.length)return alert("Tạo ít nhất một câu hỏi trước nha.");
+    quizIndex=0;quizDung=0;quizDaTraLoi=false;quizDangLam=true;quizDaKetThuc=false;veQuizKhung();
+  }
+  function veQuizKhung() {
+    const session=document.getElementById("quizSession"), start=document.getElementById("quizBatDau"), answers=document.getElementById("quizDapAn"), next=document.getElementById("quizTiepNut");
+    start.textContent=quizDaKetThuc?"Làm lại quiz":"▶ Bắt đầu quiz"; start.hidden=quizDangLam;
+    session.hidden=!quizDangLam&&!quizDaKetThuc; answers.innerHTML="";
+    if(quizDaKetThuc){quizTienDo.textContent=`Hoàn thành • đúng ${quizDung}/${dsQuiz.length} câu`;quizThanh.style.width="100%";quizCauHienTai.textContent="Quiz xong rồi! Tạo thêm câu hoặc làm lại để ôn tiếp nha.";quizKetQua.textContent="Mỗi câu đúng được +10 điểm.";next.hidden=true;return;}
+    if(!quizDangLam){quizTienDo.textContent=`${dsQuiz.length} câu đang có trong ngân hàng`;quizThanh.style.width="0";quizCauHienTai.textContent="Bấm Bắt đầu quiz để luyện tập.";quizKetQua.textContent="";next.hidden=true;return;}
+    const q=dsQuiz[quizIndex];
+    if(!q){quizDangLam=false;quizDaKetThuc=true;veQuizKhung();return;}
+    quizTienDo.textContent=`Câu ${quizIndex+1}/${dsQuiz.length} • Đúng ${quizDung}`;quizThanh.style.width=`${quizIndex/dsQuiz.length*100}%`;
+    quizCauHienTai.textContent=`${q.chuDe?`[${q.chuDe}] `:""}${q.cauHoi}`;quizKetQua.textContent="";next.hidden=true;
+    q.luaChon.forEach((choice,idx)=>{const button=document.createElement("button");button.type="button";button.className="dapan";button.textContent=`${String.fromCharCode(65+idx)}. ${choice}`;button.onclick=()=>{
+      if(quizDaTraLoi)return;quizDaTraLoi=true;
+      answers.querySelectorAll("button").forEach((b,j)=>{b.disabled=true;if(j===q.dapAn){b.style.background="#bfe8c6";b.style.color="#35573f";}else if(j===idx){b.style.background="#ffd0d0";b.style.color="#35573f";}});
+      if(idx===q.dapAn){quizDung++;diemSo+=10;capNhat();quizKetQua.textContent="Đúng rồi! +10 điểm 🎉";}else quizKetQua.textContent=`Chưa đúng. Đáp án là ${String.fromCharCode(65+q.dapAn)}.`;
+      quizTienDo.textContent=`Câu ${quizIndex+1}/${dsQuiz.length} • Đúng ${quizDung}`;next.textContent=quizIndex===dsQuiz.length-1?"Xem kết quả":"Câu tiếp theo";next.hidden=false;
+    };answers.appendChild(button);});
+  }
+  function quizCauTiep() {
+    if(!quizDaTraLoi)return;
+    if(quizIndex>=dsQuiz.length-1){quizDangLam=false;quizDaKetThuc=true;veQuizKhung();return;}
+    quizIndex++;quizDaTraLoi=false;veQuizKhung();
+  }
+  function xoaTrangFormFlash() {
+    idFlashcardDangSua=null;flashChuDe.value="";flashMatTruoc.value="";flashMatSau.value="";flashFormTitle.textContent="Tạo flashcard";flashLuuNut.textContent="+ Thêm flashcard";flashHuySua.hidden=true;
+  }
+  function luuFlashcard() {
+    const matTruoc=flashMatTruoc.value.trim(),matSau=flashMatSau.value.trim();
+    if(!matTruoc||!matSau)return alert("Nhập đủ mặt trước và mặt sau nha.");
+    const item={id:idFlashcardDangSua||taoIdBaiTap(),chuDe:flashChuDe.value.trim(),matTruoc,matSau},idx=dsFlashcard.findIndex(x=>x.id===idFlashcardDangSua);
+    if(idx>=0)dsFlashcard[idx]=item;else dsFlashcard.push(item);
+    luu("flashcards_v1",dsFlashcard);xoaTrangFormFlash();flashIndex=Math.max(0,dsFlashcard.length-1);flashLaLat=false;veFlashDanhSach();veFlashcard();
+  }
+  function suaFlashcard(id) {
+    const item=dsFlashcard.find(x=>x.id===id);if(!item)return;idFlashcardDangSua=id;flashChuDe.value=item.chuDe||"";flashMatTruoc.value=item.matTruoc;flashMatSau.value=item.matSau;
+    flashFormTitle.textContent="Sửa flashcard";flashLuuNut.textContent="Lưu flashcard";flashHuySua.hidden=false;flashMatTruoc.scrollIntoView({behavior:"smooth",block:"center"});flashMatTruoc.focus();
+  }
+  function huySuaFlashcard(){xoaTrangFormFlash();}
+  function xoaFlashcard(id) {
+    const item=dsFlashcard.find(x=>x.id===id);if(!item||!confirm("Xóa flashcard này?"))return;
+    dsFlashcard=dsFlashcard.filter(x=>x.id!==id);luu("flashcards_v1",dsFlashcard);flashIndex=Math.min(flashIndex,Math.max(0,dsFlashcard.length-1));flashLaLat=false;veFlashDanhSach();veFlashcard();
+  }
+  function veFlashDanhSach() {
+    const list=document.getElementById("flashDanhSach");list.innerHTML="";document.getElementById("flashSoThe").textContent=`(${dsFlashcard.length} thẻ)`;
+    if(!dsFlashcard.length){const li=document.createElement("li");li.textContent="Chưa có thẻ. Tạo một thẻ thuật ngữ và định nghĩa để bắt đầu.";list.appendChild(li);}
+    dsFlashcard.forEach((item,idx)=>{const li=document.createElement("li"),text=document.createElement("span"),actions=document.createElement("div");text.textContent=`${idx+1}. ${item.chuDe?`[${item.chuDe}] `:""}${item.matTruoc}`;actions.className="item-actions";
+      const edit=document.createElement("button");edit.type="button";edit.className="phu";edit.textContent="Sửa";edit.onclick=()=>suaFlashcard(item.id);
+      const del=document.createElement("button");del.type="button";del.className="phu";del.textContent="Xóa";del.onclick=()=>xoaFlashcard(item.id);actions.append(edit,del);li.append(text,actions);list.appendChild(li);});
+  }
+  function veFlashcard() {
+    const card=document.getElementById("flashCard"),item=dsFlashcard[flashIndex];card.classList.toggle("is-flipped",flashLaLat);
+    if(!item){flashTienDo.textContent="Chưa có flashcard";flashTruocText.textContent="Tạo thẻ đầu tiên nhé";flashSauText.textContent="Câu trả lời sẽ hiện ở đây";return;}
+    flashTienDo.textContent=`${item.chuDe?item.chuDe+" • ":""}Thẻ ${flashIndex+1}/${dsFlashcard.length}`;flashTruocText.textContent=item.matTruoc;flashSauText.textContent=item.matSau;
+  }
+  function latFlashcard(){if(!dsFlashcard.length)return;flashLaLat=!flashLaLat;veFlashcard();}
+  function flashcardTruoc(){if(!dsFlashcard.length)return;flashIndex=(flashIndex-1+dsFlashcard.length)%dsFlashcard.length;flashLaLat=false;veFlashcard();}
+  function flashcardTiep(){if(!dsFlashcard.length)return;flashIndex=(flashIndex+1)%dsFlashcard.length;flashLaLat=false;veFlashcard();}
+  function veCau() { quizIndex=0;quizDung=0;quizDaTraLoi=false;quizDangLam=false;quizDaKetThuc=false;flashIndex=0;flashLaLat=false;veQuizDanhSach();veQuizKhung();veFlashDanhSach();veFlashcard(); }
+  document.getElementById("flashCard").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();latFlashcard();}});
 
   // Thời khóa biểu (lưới Sáng / Chiều)
 
@@ -1667,7 +1832,7 @@
     loginTab.className=reg?"phu":""; registerTab.className=reg?"":"phu"; authMsg.textContent="";
   }
   function chuyenDuLieuKhach(u) {
-    ["diem","cay","tkb","lichthi","lichthi_lop10","viec","toi","demnguoc","bangdiem_v2","bangdiem_thongtin","bangdiem_ky_hien_tai","ghichu","trangCuoi","tabTkbCuoi"].forEach(k=>{
+    ["diem","cay","tkb","lichthi","lichthi_lop10","viec","toi","demnguoc","bangdiem_v2","bangdiem_thongtin","bangdiem_ky_hien_tai","quiz_cauhoi_v1","flashcards_v1","ghichu","trangCuoi","tabTkbCuoi"].forEach(k=>{
       const v=localStorage.getItem(k), target=`ght_u_${u}_${k}`;
       if(v!==null && localStorage.getItem(target)===null) localStorage.setItem(target,v);
     });
@@ -1678,9 +1843,11 @@
     demNguoc=doc("demnguoc",{ten:"",ngay:""}); bangDiem=doc("bangdiem_v2",BANG_DIEM_MAC_DINH).map(chuanHoaMonDiem);
     bangDiemDangXem=doc("bangdiem_ky_hien_tai","hk1"); if(!["hk1","hk2","nam"].includes(bangDiemDangXem))bangDiemDangXem="hk1";
     thongTinDiem=doc("bangdiem_thongtin",{renLuyen:""});
+    dsQuiz=(doc("quiz_cauhoi_v1",BAI_TAP_MAC_DINH)||[]).map((q,idx)=>({id:q.id||`quiz-${idx}`,chuDe:q.chuDe||"",cauHoi:q.cauHoi||"",luaChon:Array.isArray(q.luaChon)?[...q.luaChon,"","","",""].slice(0,4):[],dapAn:Number(q.dapAn)||0}));
+    dsFlashcard=(doc("flashcards_v1",[])||[]).map((item,idx)=>({id:item.id||`flash-${idx}`,chuDe:item.chuDe||"",matTruoc:item.matTruoc||"",matSau:item.matSau||""}));
     luu("bangdiem_v2",bangDiem);
     ghiChu.value=doc("ghichu",""); tenMucTieu.value=demNguoc.ten||""; ngayMucTieu.value=demNguoc.ngay||"";
-    apDungMau(); capNhat(); renLuyenCaNam.value=thongTinDiem.renLuyen||""; document.querySelectorAll("[data-diem-ky]").forEach(b=>b.classList.toggle("active",b.dataset.diemKy===bangDiemDangXem)); veBangDiem(); veLich(); veLichThi(); veViec(); capNhatDem(); capNhatUserUi();
+    apDungMau(); capNhat(); renLuyenCaNam.value=thongTinDiem.renLuyen||""; document.querySelectorAll("[data-diem-ky]").forEach(b=>b.classList.toggle("active",b.dataset.diemKy===bangDiemDangXem)); veBangDiem(); veCau(); veLich(); veLichThi(); veViec(); capNhatDem(); capNhatUserUi();
   }
   function thongBaoLoiAuth(error) {
     const code = error && error.code;
