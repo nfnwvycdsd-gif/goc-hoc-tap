@@ -25,10 +25,26 @@
   async function verifyKey(key) {
     if (!firebaseReady()) throw new Error("Firebase chưa được cấu hình. Chủ web cần hoàn tất kết nối Firebase trước.");
     if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
-    const snapshot = await firebase.firestore().collection("accessKeys").doc(await hashKey(key)).get();
+    const auth = firebase.auth();
+    if (!auth.currentUser) await auth.signInAnonymously();
+    const keyHash = await hashKey(key);
+    const keyRef = firebase.firestore().collection("accessKeys").doc(keyHash);
+    const snapshot = await keyRef.get();
     if (!snapshot.exists) return false;
     const data = snapshot.data();
-    return data.active === true && (!data.expiresAt || data.expiresAt.toDate() > new Date());
+    const valid = data.active === true && (!data.expiresAt || data.expiresAt.toDate() > new Date());
+    if (!valid) return false;
+
+    const deviceId = auth.currentUser.uid;
+    const deviceRef = keyRef.collection("devices").doc(deviceId);
+    const device = await deviceRef.get();
+    const now = firebase.firestore.FieldValue.serverTimestamp();
+    await deviceRef.set({
+      deviceId,
+      firstSeenAt: device.exists ? device.data().firstSeenAt : now,
+      lastSeenAt: now
+    });
+    return true;
   }
 
   async function check(key, remember) {

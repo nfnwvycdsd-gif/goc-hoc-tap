@@ -5,6 +5,12 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == "sbMCHswmxfbvRh9tR1FL8pjWvW83";
     }
 
+    function activeKey(keyHash) {
+      let key = get(/databases/$(database)/documents/accessKeys/$(keyHash)).data;
+      return key.active == true &&
+        (!('expiresAt' in key) || key.expiresAt == null || key.expiresAt > request.time);
+    }
+
     match /accessKeys/{keyHash} {
       // Visitors can only check a known key document. They cannot list the key collection.
       allow get: if isAdmin() || (
@@ -13,6 +19,26 @@ service cloud.firestore {
       );
       allow list: if isAdmin();
       allow create, update, delete: if isAdmin();
+
+      match /devices/{deviceId} {
+        allow get: if isAdmin() || (request.auth != null && request.auth.uid == deviceId);
+        allow list: if isAdmin();
+        allow create: if isAdmin() || (
+          request.auth != null && request.auth.uid == deviceId && activeKey(keyHash) &&
+          request.resource.data.keys().hasOnly(['deviceId', 'firstSeenAt', 'lastSeenAt']) &&
+          request.resource.data.deviceId == deviceId &&
+          request.resource.data.firstSeenAt == request.time &&
+          request.resource.data.lastSeenAt == request.time
+        );
+        allow update: if isAdmin() || (
+          request.auth != null && request.auth.uid == deviceId && activeKey(keyHash) &&
+          request.resource.data.keys().hasOnly(['deviceId', 'firstSeenAt', 'lastSeenAt']) &&
+          request.resource.data.deviceId == deviceId &&
+          request.resource.data.firstSeenAt == resource.data.firstSeenAt &&
+          request.resource.data.lastSeenAt == request.time
+        );
+        allow delete: if isAdmin();
+      }
     }
   }
 }

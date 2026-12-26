@@ -12,12 +12,13 @@
 </style>
 <main>
   <h1>🎀 Quản lý key truy cập</h1>
-  <p>Đăng nhập bằng tài khoản quản trị Firebase để tạo, xem hoặc khóa key. Key được kiểm tra trực tuyến trên thiết bị của người dùng.</p>
+  <p>Đăng nhập bằng tài khoản quản trị Firebase để tạo, xem hoặc khóa key. Trang này cũng ghi số trình duyệt/cài đặt đã dùng từng key và lần dùng gần nhất.</p>
   <section id="loginBox">
     <div class="row"><input id="email" type="email" autocomplete="username" placeholder="Email quản trị"><input id="password" type="password" autocomplete="current-password" placeholder="Mật khẩu"><button id="login">Đăng nhập</button></div>
   </section>
   <section id="adminBox" hidden>
     <p id="signedIn"></p>
+    <p class="status">Để ghi nhận thiết bị, bật Firebase Console → Authentication → Sign-in method → Anonymous, rồi cập nhật Firestore Rules.</p>
     <div class="row"><input id="customKey" placeholder="Để trống sẽ tự tạo key"><input id="note" placeholder="Ghi chú, ví dụ: bạn A"><input id="days" type="number" min="0" value="30" style="width:110px" aria-label="Số ngày hiệu lực"><button id="create">Tạo key</button><button class="secondary" id="logout">Đăng xuất</button></div>
     <p class="status">Số ngày = 0 nghĩa là không hết hạn.</p>
     <p id="notice" aria-live="polite"></p>
@@ -71,13 +72,24 @@
   async function loadKeys() {
     try {
       const snap = await db.collection("accessKeys").orderBy("createdAt","desc").get(), list = $("keyList"); list.replaceChildren();
-      snap.forEach(doc => {
-        const data = doc.data(), expired = data.expiresAt && data.expiresAt.toDate() <= new Date(), li = document.createElement("li"), info = document.createElement("span"), actions = document.createElement("span"), toggle = document.createElement("button"), copy = document.createElement("button");
-        info.innerHTML = `<span class="key"></span><br><span class="status"></span>`; info.querySelector(".key").textContent = data.key; info.querySelector(".status").textContent = `${data.note || ""} · ${expired ? "Hết hạn" : data.active ? "Đang mở" : "Đã khóa"} · ${data.expiresAt ? data.expiresAt.toDate().toLocaleDateString("vi-VN") : "Vĩnh viễn"}`;
+      for (const doc of snap.docs) {
+        const data = doc.data(), expired = data.expiresAt && data.expiresAt.toDate() <= new Date(), li = document.createElement("li"), info = document.createElement("span"), actions = document.createElement("span"), toggle = document.createElement("button"), copy = document.createElement("button"), devicesButton = document.createElement("button");
+        const devicesSnap = await doc.ref.collection("devices").orderBy("lastSeenAt", "desc").get();
+        info.innerHTML = `<span class="key"></span><br><span class="status"></span>`; info.querySelector(".key").textContent = data.key; info.querySelector(".status").textContent = `${data.note || ""} · ${expired ? "Hết hạn" : data.active ? "Đang mở" : "Đã khóa"} · ${data.expiresAt ? data.expiresAt.toDate().toLocaleDateString("vi-VN") : "Vĩnh viễn"} · ${devicesSnap.size} thiết bị`;
         toggle.className = "secondary"; toggle.textContent = data.active ? "Khóa" : "Mở lại"; toggle.onclick = async () => { await doc.ref.update({active: !data.active}); loadKeys(); };
         copy.className = "secondary"; copy.textContent = "Copy"; copy.onclick = () => navigator.clipboard.writeText(data.key);
-        actions.className = "row"; actions.append(copy,toggle); li.append(info,actions); list.append(li);
-      });
+        devicesButton.className = "secondary"; devicesButton.textContent = "Xem thiết bị"; devicesButton.onclick = () => {
+          const lines = [];
+          devicesSnap.forEach(deviceDoc => {
+            const device = deviceDoc.data();
+            const first = device.firstSeenAt?.toDate?.().toLocaleString("vi-VN") || "—";
+            const last = device.lastSeenAt?.toDate?.().toLocaleString("vi-VN") || "—";
+            lines.push(`Thiết bị ${device.deviceId.slice(0,8)} · lần đầu: ${first} · gần nhất: ${last}`);
+          });
+          alert(lines.length ? lines.join("\n") : "Key này chưa được dùng trên thiết bị nào.");
+        };
+        actions.className = "row"; actions.append(copy,devicesButton,toggle); li.append(info,actions); list.append(li);
+      }
     } catch (e) { $("notice").textContent = "Không tải được danh sách key. Kiểm tra quyền quản trị trong Firestore Rules. " + e.message; }
   }
 })();
