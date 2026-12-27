@@ -848,6 +848,12 @@
           <button id="quizBatDau" type="button" onclick="batDauQuiz()">▶ Bắt đầu quiz</button>
           <h3>Ngân hàng câu hỏi <span class="diem-muted" id="quizSoCau"></span></h3>
           <ul class="baitap-list" id="quizDanhSach"></ul>
+          <div class="baitap-form" style="margin-top:20px;">
+            <h3>Quiz của bạn bè</h3>
+            <p>Mở quiz Gemini ở tab mới để nhạc trong web vẫn có thể tiếp tục phát.</p>
+            <a class="nut" href="https://share.gemini.google/kprbc20fpCMg" target="_blank" rel="noopener noreferrer">✨ Mở quiz trên Gemini</a>
+            <a class="nut phu" href="https://claude.ai/artifact/JJKTJR5WaqZr5piM8XQS8u" target="_blank" rel="noopener noreferrer">🧩 Mở bài tập trên Claude</a>
+          </div>
         </section>
 
         <section class="baitap-panel" id="panel-baitap-flash">
@@ -1748,6 +1754,13 @@
     status.textContent = "Đang tải bài nhạc…";
     audioEl.play().catch(() => { status.textContent = "Bấm nút phát trên thanh nhạc để nghe nha."; });
   }
+  audioEl.addEventListener("ended", () => {
+    const select = document.getElementById("musicSelect");
+    if (!select || select.options.length < 2) return;
+    const nextIndex = select.selectedIndex >= select.options.length - 1 ? 1 : select.selectedIndex + 1;
+    select.selectedIndex = nextIndex;
+    chonNhacPlaylist(select.value);
+  });
   audioEl.addEventListener("loadedmetadata", () => { musicStatus.textContent = "Đã tải bài nhạc. Bấm phát nếu nhạc chưa tự chạy."; });
   audioEl.addEventListener("error", () => { if (audioEl.src) musicStatus.textContent = "Không tải được bài này. Thử tải lại trang nha."; });
 
