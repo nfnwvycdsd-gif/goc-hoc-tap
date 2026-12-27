@@ -1622,13 +1622,12 @@
   capNhatUserUi();
   const trangCuoi = doc("trangCuoi", "home");
   if (document.getElementById("page-" + trangCuoi)) moTrang(trangCuoi);
-
-  if (location.protocol === "https:" && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  }
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="./firebase-config.js"></script>
+<script>if (window.khoiPhucTaiKhoanCloud) window.khoiPhucTaiKhoanCloud();</script>
 <script src="./key-gate.js"></script>
+  <body>
 </html>
